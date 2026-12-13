@@ -133,6 +133,7 @@ internal static class WordDecoder
         double sum=0; for(int i=0;i<256;i++) sum+=(double)i*hist[i];
         long count=0; double first=0,best=-1; int threshold=0;
         for(int i=0;i<255;i++) { count+=hist[i]; first+=(double)i*hist[i]; if(count==0 || count==gray.Length) continue; double d=first/count-(sum-first)/(gray.Length-count); double score=(double)count*(gray.Length-count)*d*d; if(score>best){best=score;threshold=i;} }
+        int originalW=w,originalH=h;
         bool[] mask=new bool[gray.Length]; for(int i=0;i<mask.Length;i++) mask[i]=gray[i]>threshold;
         int frameW=w,frameH=h;
         if (GlyphCardIsolation.TryCrop(mask,w,h,out var card,out int cardW,out int cardH,out int cardLeft,out int cardTop))
@@ -146,7 +147,7 @@ internal static class WordDecoder
         if (!GlyphIsolation.Crop(mask, w, h, out var isolated,out int cw,out int ch,out int left,out int top))
         {
             binary = BinaryPreview.Format(mask, w, h);
-            return null;
+            return DecodeTextured(gray,originalW,originalH,threshold,out binary,out confidence,out glyph,onEvidence);
         }
         onEvidence?.Invoke(GlyphScanEvidence.FromMask(isolated,cw,ch,cardLeft+left,cardTop+top,frameW,frameH));
         mask = isolated; w = cw; h = ch;
@@ -171,9 +172,30 @@ internal static class WordDecoder
             string word=DecodeMask(aligned,side,side,out confidence,out glyph);
             if(word!=null){continuity?.Remember(mask,w,h,word,confidence,glyph);return word;}
         }
-        confidence=0;
-        glyph=null;
-        return null;
+        return DecodeTextured(gray,originalW,originalH,threshold,out binary,out confidence,out glyph,onEvidence);
+    }
+
+    private static string DecodeTextured(byte[] gray,int w,int h,int threshold,out string binary,
+        out double confidence,out GlyphOutlineVerifier.Template glyph,Action<GlyphScanEvidence> onEvidence)
+    {
+        binary=string.Empty;confidence=0;glyph=null;
+        foreach(var candidate in TexturedGlyphIsolation.Candidates(gray,w,h,threshold))
+        {
+            if(TimedOut)break;
+            if(!GlyphIsolation.Crop(candidate,w,h,out var mask,out int cw,out int ch,out int left,out int top,relief:true,expanded:true))continue;
+            binary=BinaryPreview.Format(mask,cw,ch);
+            foreach(int angle in ReliefTurns(mask,cw,ch))
+            {
+                if(TimedOut)break;
+                var rotated=angle==0?mask:GlyphOrientation.Rotate(mask,cw,ch,angle,out _);
+                string word=DecodeMask(rotated,cw,ch,out confidence,out glyph);
+                if(word==null)continue;
+                LastStage="textured silhouette / "+LastStage;
+                onEvidence?.Invoke(GlyphScanEvidence.FromMask(mask,cw,ch,left,top,w,h));
+                return word;
+            }
+        }
+        confidence=0;glyph=null;return null;
     }
 
     // Desktop exports have a known lattice and margin. Read their exact stroke centres
