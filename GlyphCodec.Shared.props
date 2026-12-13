@@ -1,0 +1,6 @@
+<Project>
+  <!-- Scanner compiles these sources directly; desktop projects import this list. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)BinaryPreview.cs;$(MSBuildThisFileDirectory)GlyphCardIsolation.cs;$(MSBuildThisFileDirectory)GlyphDecorations.cs;$(MSBuildThisFileDirectory)GlyphIsolation.cs;$(MSBuildThisFileDirectory)GlyphJunctions.cs;$(MSBuildThisFileDirectory)GlyphScanEvidence.cs;$(MSBuildThisFileDirectory)GlyphTexture.cs;$(MSBuildThisFileDirectory)GlyphOrientation.cs;$(MSBuildThisFileDirectory)GlyphRotationCodebook.cs;$(MSBuildThisFileDirectory)GlyphOutlineVerifier.cs;$(MSBuildThisFileDirectory)LatticeRegistration.cs;$(MSBuildThisFileDirectory)ScanContinuity.cs;$(MSBuildThisFileDirectory)WordDecoder.cs;$(MSBuildThisFileDirectory)WordEncoder.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>
